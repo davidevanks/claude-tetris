@@ -146,16 +146,7 @@ const SKINS = {
 
   pixel: {
     name: 'Pixel Art',
-    colors: [
-      null,
-      '#4dd0e1', // I - cyan
-      '#ffd54f', // O - yellow
-      '#ba68c8', // T - purple
-      '#81c784', // S - green
-      '#e57373', // Z - red
-      '#7986cb', // J - indigo
-      '#ffb74d', // L - orange
-    ],
+    colors: COLORS,
     boardBg: null,
     drawBlock(context, x, y, colorIndex, size, alpha) {
       if (!colorIndex) return;
