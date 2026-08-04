@@ -28,6 +28,178 @@ const PIECES = [
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
+// ---- Skin definitions ----
+
+const SKINS = {
+  retro: {
+    name: 'Retro',
+    colors: COLORS,
+    boardBg: null, // use CSS default
+    drawBlock(context, x, y, colorIndex, size, alpha) {
+      if (!colorIndex) return;
+      const color = this.colors[colorIndex];
+      context.globalAlpha = alpha ?? 1;
+      context.shadowBlur = 0;
+      context.shadowColor = 'transparent';
+      context.fillStyle = color;
+      context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+      // highlight strip
+      context.fillStyle = 'rgba(255,255,255,0.12)';
+      context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+      context.globalAlpha = 1;
+    }
+  },
+
+  neon: {
+    name: 'Neon',
+    colors: [
+      null,
+      '#00eeff', // I - electric cyan
+      '#ffee00', // O - electric yellow
+      '#ee00ff', // T - electric magenta
+      '#00ff88', // S - electric green
+      '#ff2244', // Z - electric red
+      '#4488ff', // J - electric blue
+      '#ff8800', // L - electric orange
+    ],
+    boardBg: '#050508',
+    drawBlock(context, x, y, colorIndex, size, alpha) {
+      if (!colorIndex) return;
+      const color = this.colors[colorIndex];
+      const a = alpha ?? 1;
+      context.globalAlpha = a;
+
+      // Glow effect
+      context.shadowColor = color;
+      context.shadowBlur = alpha != null && alpha < 0.5 ? 4 : 16;
+
+      context.fillStyle = color;
+      context.fillRect(x * size + 2, y * size + 2, size - 4, size - 4);
+
+      // Inner brighter center
+      context.shadowBlur = 0;
+      context.fillStyle = 'rgba(255,255,255,0.25)';
+      context.fillRect(x * size + 4, y * size + 4, size - 8, size - 8);
+
+      context.shadowBlur = 0;
+      context.globalAlpha = 1;
+    }
+  },
+
+  pastel: {
+    name: 'Pastel',
+    colors: [
+      null,
+      '#a8e6cf', // I - mint
+      '#ffd3b6', // O - peach
+      '#d4a5e6', // T - lavender
+      '#b8e0b8', // S - sage
+      '#ffaaa5', // Z - blush
+      '#a5c8e1', // J - powder blue
+      '#fce4a0', // L - butter
+    ],
+    boardBg: null,
+    drawBlock(context, x, y, colorIndex, size, alpha) {
+      if (!colorIndex) return;
+      const color = this.colors[colorIndex];
+      context.globalAlpha = alpha ?? 1;
+      context.shadowBlur = 0;
+      context.shadowColor = 'transparent';
+
+      const bx = x * size + 1;
+      const by = y * size + 1;
+      const bw = size - 2;
+      const bh = size - 2;
+      const r = 5; // corner radius
+
+      // Rounded rectangle via arc
+      context.fillStyle = color;
+      context.beginPath();
+      context.moveTo(bx + r, by);
+      context.lineTo(bx + bw - r, by);
+      context.arcTo(bx + bw, by, bx + bw, by + r, r);
+      context.lineTo(bx + bw, by + bh - r);
+      context.arcTo(bx + bw, by + bh, bx + bw - r, by + bh, r);
+      context.lineTo(bx + r, by + bh);
+      context.arcTo(bx, by + bh, bx, by + bh - r, r);
+      context.lineTo(bx, by + r);
+      context.arcTo(bx, by, bx + r, by, r);
+      context.closePath();
+      context.fill();
+
+      // Soft highlight
+      context.fillStyle = 'rgba(255,255,255,0.35)';
+      context.beginPath();
+      context.moveTo(bx + r, by);
+      context.lineTo(bx + bw - r, by);
+      context.arcTo(bx + bw, by, bx + bw, by + r, r);
+      context.lineTo(bx + bw, by + Math.min(6, bh));
+      context.lineTo(bx, by + Math.min(6, bh));
+      context.lineTo(bx, by + r);
+      context.arcTo(bx, by, bx + r, by, r);
+      context.closePath();
+      context.fill();
+
+      context.globalAlpha = 1;
+    }
+  },
+
+  pixel: {
+    name: 'Pixel Art',
+    colors: [
+      null,
+      '#4dd0e1', // I - cyan
+      '#ffd54f', // O - yellow
+      '#ba68c8', // T - purple
+      '#81c784', // S - green
+      '#e57373', // Z - red
+      '#7986cb', // J - indigo
+      '#ffb74d', // L - orange
+    ],
+    boardBg: null,
+    drawBlock(context, x, y, colorIndex, size, alpha) {
+      if (!colorIndex) return;
+      const color = this.colors[colorIndex];
+      context.globalAlpha = alpha ?? 1;
+      context.shadowBlur = 0;
+      context.shadowColor = 'transparent';
+
+      // Base fill
+      context.fillStyle = color;
+      context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+
+      // Pixel-art detail: bright top-left bevel
+      context.fillStyle = 'rgba(255,255,255,0.4)';
+      context.fillRect(x * size + 1, y * size + 1, size - 2, 3); // top strip
+      context.fillRect(x * size + 1, y * size + 1, 3, size - 2); // left strip
+
+      // Dark bottom-right bevel
+      context.fillStyle = 'rgba(0,0,0,0.35)';
+      context.fillRect(x * size + 1, y * size + size - 4, size - 2, 3); // bottom strip
+      context.fillRect(x * size + size - 4, y * size + 1, 3, size - 2); // right strip
+
+      // 2×2 checkerboard inset detail in center
+      const cx = x * size + Math.floor(size / 2) - 2;
+      const cy = y * size + Math.floor(size / 2) - 2;
+      const dotSize = 2;
+      context.fillStyle = 'rgba(0,0,0,0.18)';
+      context.fillRect(cx, cy, dotSize, dotSize);
+      context.fillRect(cx + dotSize, cy + dotSize, dotSize, dotSize);
+      context.fillStyle = 'rgba(255,255,255,0.18)';
+      context.fillRect(cx + dotSize, cy, dotSize, dotSize);
+      context.fillRect(cx, cy + dotSize, dotSize, dotSize);
+
+      context.globalAlpha = 1;
+    }
+  }
+};
+
+// ---- Active skin state ----
+
+let activeSkin = SKINS.retro;
+
+// ---- Core game variables ----
+
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
 const nextCanvas = document.getElementById('next-canvas');
@@ -39,6 +211,29 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+
+// applySkin and loadSkin are declared after canvas so canvas is never in TDZ when called.
+function applySkin(skinKey) {
+  activeSkin = SKINS[skinKey] || SKINS.retro;
+  // Update board background for neon skin
+  if (activeSkin.boardBg) {
+    canvas.style.background = activeSkin.boardBg;
+  } else {
+    canvas.style.background = '';
+  }
+}
+
+function loadSkin() {
+  const saved = localStorage.getItem('tetris.skin');
+  const skinEl = document.getElementById('skin-select');
+  if (saved && SKINS[saved]) {
+    skinEl.value = saved;
+    applySkin(saved);
+  } else {
+    skinEl.value = 'retro';
+    applySkin('retro');
+  }
+}
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 
@@ -157,19 +352,11 @@ function updateHUD() {
 }
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
-  if (!colorIndex) return;
-  const color = COLORS[colorIndex];
-  context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+  activeSkin.drawBlock(context, x, y, colorIndex, size, alpha);
 }
 
 function drawGrid() {
-  ctx.strokeStyle = '#22222e';
+  ctx.strokeStyle = activeSkin.boardBg ? '#0d0d14' : '#22222e';
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();
@@ -301,4 +488,17 @@ document.addEventListener('keydown', e => {
 
 restartBtn.addEventListener('click', init);
 
+// ---- Skin selector wiring ----
+
+const skinSelect = document.getElementById('skin-select');
+skinSelect.addEventListener('change', () => {
+  const key = skinSelect.value;
+  localStorage.setItem('tetris.skin', key);
+  applySkin(key);
+  if (current) draw();
+  if (next) drawNext();
+});
+
+// Load persisted skin before first init
+loadSkin();
 init();
