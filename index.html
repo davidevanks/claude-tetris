@@ -30,13 +30,28 @@
           <canvas id="next-canvas" width="120" height="120"></canvas>
         </div>
 
+        <div class="panel-section">
+          <span class="label">SKIN</span>
+          <div class="skin-picker" id="skin-picker">
+            <button class="skin-btn active" data-skin="retro">Retro</button>
+            <button class="skin-btn" data-skin="neon">Neon</button>
+            <button class="skin-btn" data-skin="pastel">Pastel</button>
+            <button class="skin-btn" data-skin="pixel">Pixel</button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <span class="label">R&#xC9;CORDS</span>
+          <div id="sidebar-leaderboard" class="sidebar-leaderboard"></div>
+        </div>
+
         <div class="panel-section controls">
           <span class="label">CONTROLS</span>
           <ul>
-            <li><kbd>←</kbd><kbd>→</kbd> mover</li>
-            <li><kbd>↑</kbd> rotar</li>
-            <li><kbd>↓</kbd> bajar</li>
-            <li><kbd>Space</kbd> caída</li>
+            <li><kbd>&#x2190;</kbd><kbd>&#x2192;</kbd> mover</li>
+            <li><kbd>&#x2191;</kbd> rotar</li>
+            <li><kbd>&#x2193;</kbd> bajar</li>
+            <li><kbd>Space</kbd> ca&#xED;da</li>
             <li><kbd>P</kbd> pausa</li>
           </ul>
         </div>
@@ -47,7 +62,45 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
-        <button id="restart-btn">Reiniciar</button>
+
+        <!-- Pause section -->
+        <div id="pause-section" class="overlay-section hidden">
+          <button id="resume-btn" class="menu-btn">&#x25B6; Reanudar</button>
+          <button id="restart-btn" class="menu-btn">&#x21BA; Reiniciar</button>
+          <button id="controls-toggle-btn" class="menu-btn secondary">? Ver controles</button>
+          <div id="controls-list" class="controls-panel hidden">
+            <ul>
+              <li><kbd>&#x2190;</kbd> <kbd>&#x2192;</kbd> mover</li>
+              <li><kbd>&#x2191;</kbd> rotar</li>
+              <li><kbd>&#x2193;</kbd> bajar</li>
+              <li><kbd>Space</kbd> ca&#xED;da r&#xE1;pida</li>
+              <li><kbd>P</kbd> / <kbd>Esc</kbd> pausa</li>
+            </ul>
+          </div>
+          <div class="level-row">
+            <span class="level-row-label">NIVEL INICIAL</span>
+            <div class="level-picker">
+              <button id="level-dec" class="picker-btn">&#x2212;</button>
+              <span id="start-level-val">1</span>
+              <button id="level-inc" class="picker-btn">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Game over section -->
+        <div id="gameover-section" class="overlay-section hidden">
+          <div id="name-input-section" class="hidden">
+            <p class="new-record-label">&#xA1; NUEVO R&#xC9;CORD !</p>
+            <div class="name-input-row">
+              <input id="player-name" type="text" maxlength="12" placeholder="Tu nombre"
+                     autocomplete="off" spellcheck="false" />
+              <button id="save-record-btn">OK</button>
+            </div>
+          </div>
+          <div id="overlay-leaderboard"></div>
+          <button id="reset-records-btn">Reset r&#xE9;cords</button>
+          <button id="restart-go-btn" class="menu-btn">&#x21BA; Reiniciar</button>
+        </div>
       </div>
     </div>
   </div>
