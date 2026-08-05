@@ -15,6 +15,10 @@ body {
   user-select: none;
 }
 
+.hidden {
+  display: none !important;
+}
+
 .wrapper {
   position: relative;
 }
@@ -103,13 +107,10 @@ kbd {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(10, 10, 20, 0.75);
+  background: rgba(10, 10, 20, 0.82);
   backdrop-filter: blur(4px);
   border-radius: 4px;
-}
-
-.overlay.hidden {
-  display: none;
+  overflow-y: auto;
 }
 
 .overlay-box {
@@ -118,6 +119,10 @@ kbd {
   flex-direction: column;
   gap: 12px;
   align-items: center;
+  padding: 24px 20px;
+  min-width: 290px;
+  max-width: 340px;
+  width: 100%;
 }
 
 #overlay-title {
@@ -129,12 +134,13 @@ kbd {
 
 #overlay-score {
   font-family: 'Courier New', Courier, monospace;
-  font-size: 14px;
+  font-size: 13px;
   color: #7aa2f7;
+  line-height: 1.5;
 }
 
 #restart-btn {
-  margin-top: 8px;
+  margin-top: 4px;
   background: #7aa2f7;
   color: #0f0f17;
   border: none;
@@ -149,4 +155,129 @@ kbd {
 
 #restart-btn:hover {
   background: #9bbdff;
+}
+
+/* ---- Name entry ---- */
+#name-entry-section {
+  width: 100%;
+}
+
+.new-record-label {
+  font-size: 11px;
+  color: #ffd54f;
+  letter-spacing: 1px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.name-entry-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+#player-name {
+  background: #1a1a25;
+  border: 1px solid #7aa2f7;
+  border-radius: 4px;
+  color: #e0e0e0;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 13px;
+  padding: 6px 10px;
+  flex: 1;
+  min-width: 0;
+  outline: none;
+}
+
+#player-name:focus {
+  border-color: #9bbdff;
+  box-shadow: 0 0 8px rgba(122, 162, 247, 0.3);
+}
+
+#save-score-btn {
+  background: #ffd54f;
+  color: #0f0f17;
+  border: none;
+  border-radius: 4px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s;
+  white-space: nowrap;
+}
+
+#save-score-btn:hover {
+  background: #ffe082;
+}
+
+/* ---- Leaderboard ---- */
+#leaderboard-section {
+  width: 100%;
+  text-align: left;
+}
+
+.leaderboard-label {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #555570;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.leaderboard-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.leaderboard-table th {
+  color: #555570;
+  font-size: 10px;
+  letter-spacing: 1px;
+  padding: 3px 6px;
+  text-align: left;
+  border-bottom: 1px solid #2a2a3a;
+}
+
+.leaderboard-table td {
+  padding: 5px 6px;
+  color: #aaa;
+  font-family: 'Courier New', Courier, monospace;
+}
+
+.leaderboard-table tbody tr:nth-child(odd) td {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.record-highlight td {
+  color: #ffd54f;
+  font-weight: 700;
+  text-shadow: 0 0 10px rgba(255, 213, 79, 0.5);
+}
+
+.no-records {
+  text-align: center;
+  color: #555570 !important;
+  font-style: italic;
+  padding: 12px 0 !important;
+}
+
+/* ---- Reset button ---- */
+.reset-btn {
+  background: transparent;
+  color: #444460;
+  border: 1px solid #2a2a3a;
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+  width: 100%;
+}
+
+.reset-btn:hover {
+  color: #e57373;
+  border-color: #e57373;
 }

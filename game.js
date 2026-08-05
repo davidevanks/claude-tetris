@@ -28,6 +28,9 @@ const PIECES = [
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
+const STORAGE_KEY = 'tetris_records';
+const MAX_RECORDS = 5;
+
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
 const nextCanvas = document.getElementById('next-canvas');
@@ -39,8 +42,69 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const nameEntrySection = document.getElementById('name-entry-section');
+const leaderboardSection = document.getElementById('leaderboard-section');
+const playerNameInput = document.getElementById('player-name');
+const saveScoreBtn = document.getElementById('save-score-btn');
+const resetRecordsBtn = document.getElementById('reset-records-btn');
+const leaderboardBody = document.getElementById('leaderboard-body');
 
-let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let board, current, next, score, lines, level, combo, maxCombo;
+let paused, gameOver, gameStarted, lastTime, dropAccum, dropInterval, animId;
+
+// ---- LocalStorage ----
+
+function loadRecords() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch { return []; }
+}
+
+function saveRecord(name) {
+  const records = loadRecords();
+  records.push({ name, score, lines, maxCombo });
+  records.sort((a, b) => b.score - a.score);
+  records.splice(MAX_RECORDS);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+  return records;
+}
+
+function isTopScore() {
+  const records = loadRecords();
+  return records.length < MAX_RECORDS || score > records[records.length - 1].score;
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+function renderLeaderboard(records, highlightIdx = -1) {
+  if (!records.length) {
+    leaderboardBody.innerHTML = '<tr><td colspan="5" class="no-records">Sin records aún</td></tr>';
+    resetRecordsBtn.classList.add('hidden');
+    return;
+  }
+  leaderboardBody.innerHTML = records.map((r, i) =>
+    `<tr${i === highlightIdx ? ' class="record-highlight"' : ''}>
+      <td>${i + 1}</td>
+      <td>${esc(r.name)}</td>
+      <td>${r.score.toLocaleString()}</td>
+      <td>${r.lines}</td>
+      <td>${r.maxCombo}x</td>
+    </tr>`
+  ).join('');
+  resetRecordsBtn.classList.remove('hidden');
+}
+
+function showLeaderboard(highlightIdx = -1) {
+  renderLeaderboard(loadRecords(), highlightIdx);
+  leaderboardSection.classList.remove('hidden');
+}
+
+function hideLeaderboard() {
+  leaderboardSection.classList.add('hidden');
+}
+
+// ---- Board ----
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -110,6 +174,7 @@ function clearLines() {
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
     updateHUD();
   }
+  return cleared;
 }
 
 function ghostY() {
@@ -137,7 +202,13 @@ function softDrop() {
 
 function lockPiece() {
   merge();
-  clearLines();
+  const cleared = clearLines();
+  if (cleared > 0) {
+    combo++;
+    if (combo > maxCombo) maxCombo = combo;
+  } else {
+    combo = 0;
+  }
   spawn();
 }
 
@@ -156,13 +227,14 @@ function updateHUD() {
   levelEl.textContent = level;
 }
 
+// ---- Drawing ----
+
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
   const color = COLORS[colorIndex];
   context.globalAlpha = alpha ?? 1;
   context.fillStyle = color;
   context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
   context.fillStyle = 'rgba(255,255,255,0.12)';
   context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
   context.globalAlpha = 1;
@@ -189,19 +261,16 @@ function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawGrid();
 
-  // board
   for (let r = 0; r < ROWS; r++)
     for (let c = 0; c < COLS; c++)
       drawBlock(ctx, c, r, board[r][c], BLOCK);
 
-  // ghost
   const gy = ghostY();
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       if (current.shape[r][c])
         drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, 0.2);
 
-  // current piece
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       drawBlock(ctx, current.x + c, current.y + r, current.shape[r][c], BLOCK);
@@ -218,24 +287,42 @@ function drawNext() {
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
 }
 
+// ---- Game state ----
+
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
   overlayTitle.textContent = 'GAME OVER';
-  overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
+  overlayScore.textContent = `Score: ${score.toLocaleString()} · Líneas: ${lines} · Combo: ${maxCombo}x`;
+  restartBtn.textContent = 'Reiniciar';
+
+  if (isTopScore()) {
+    nameEntrySection.classList.remove('hidden');
+    playerNameInput.value = '';
+    playerNameInput.focus();
+    hideLeaderboard();
+  } else {
+    nameEntrySection.classList.add('hidden');
+    showLeaderboard();
+  }
+
   overlay.classList.remove('hidden');
 }
 
 function togglePause() {
-  if (gameOver) return;
+  if (gameOver || !gameStarted) return;
   paused = !paused;
   if (!paused) {
     lastTime = performance.now();
     loop(lastTime);
+    overlay.classList.add('hidden');
   } else {
     cancelAnimationFrame(animId);
     overlayTitle.textContent = 'PAUSA';
     overlayScore.textContent = '';
+    restartBtn.textContent = 'Reiniciar';
+    nameEntrySection.classList.add('hidden');
+    hideLeaderboard();
     overlay.classList.remove('hidden');
   }
 }
@@ -261,8 +348,11 @@ function init() {
   score = 0;
   lines = 0;
   level = 1;
+  combo = 0;
+  maxCombo = 0;
   paused = false;
   gameOver = false;
+  gameStarted = true;
   dropInterval = 1000;
   dropAccum = 0;
   lastTime = performance.now();
@@ -274,9 +364,20 @@ function init() {
   animId = requestAnimationFrame(loop);
 }
 
+function showStartScreen() {
+  overlayTitle.textContent = 'TETRIS';
+  overlayScore.textContent = '';
+  restartBtn.textContent = 'Jugar';
+  nameEntrySection.classList.add('hidden');
+  showLeaderboard();
+  overlay.classList.remove('hidden');
+}
+
+// ---- Event listeners ----
+
 document.addEventListener('keydown', e => {
   if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  if (!gameStarted || paused || gameOver) return;
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -301,4 +402,22 @@ document.addEventListener('keydown', e => {
 
 restartBtn.addEventListener('click', init);
 
-init();
+saveScoreBtn.addEventListener('click', () => {
+  const name = playerNameInput.value.trim() || 'Anónimo';
+  const records = saveRecord(name);
+  nameEntrySection.classList.add('hidden');
+  const newIdx = records.findIndex(r => r.name === name && r.score === score);
+  renderLeaderboard(records, newIdx);
+  leaderboardSection.classList.remove('hidden');
+});
+
+playerNameInput.addEventListener('keydown', e => {
+  if (e.code === 'Enter') saveScoreBtn.click();
+});
+
+resetRecordsBtn.addEventListener('click', () => {
+  localStorage.removeItem(STORAGE_KEY);
+  renderLeaderboard([]);
+});
+
+showStartScreen();
