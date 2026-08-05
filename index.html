@@ -53,11 +53,18 @@
       </aside>
     </div>
 
-    <!-- Game Over overlay -->
+    <!-- Game-over overlay -->
     <div id="overlay" class="overlay hidden">
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <div id="name-entry" class="name-entry hidden">
+          <p class="name-entry-label">¡Nueva puntuación récord! Ingresa tu nombre:</p>
+          <input id="player-name" type="text" maxlength="16" placeholder="Tu nombre" autocomplete="off" />
+          <button id="save-btn">Guardar</button>
+        </div>
+        <div id="scores-table-container" class="hidden"></div>
+        <button id="reset-records-btn" class="reset-btn hidden">Resetear récords</button>
         <button id="restart-btn">Reiniciar</button>
       </div>
     </div>
@@ -100,6 +107,16 @@
             <li><kbd>P</kbd> / <kbd>Esc</kbd> pausa</li>
           </ul>
         </div>
+      </div>
+    </div>
+
+    <!-- Start screen overlay -->
+    <div id="start-overlay" class="overlay">
+      <div class="overlay-box start-box">
+        <p class="overlay-title-start">TETRIS</p>
+        <div id="start-scores-container"></div>
+        <button id="start-reset-btn" class="reset-btn hidden">Resetear récords</button>
+        <button id="play-btn">Jugar</button>
       </div>
     </div>
   </div>

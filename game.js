@@ -28,13 +28,18 @@ const PIECES = [
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
+// ---- localStorage keys ----
+const LS_HIGHSCORES = 'tetris.highscores';
+const LS_BEST_COMBO = 'tetris.bestCombo';
+const LS_MAX_LINES  = 'tetris.maxLines';
+
 // ---- Skin definitions ----
 
 const SKINS = {
   retro: {
     name: 'Retro',
     colors: COLORS,
-    boardBg: null, // use CSS default
+    boardBg: null,
     drawBlock(context, x, y, colorIndex, size, alpha) {
       if (!colorIndex) return;
       const color = this.colors[colorIndex];
@@ -43,7 +48,6 @@ const SKINS = {
       context.shadowColor = 'transparent';
       context.fillStyle = color;
       context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-      // highlight strip
       context.fillStyle = 'rgba(255,255,255,0.12)';
       context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
       context.globalAlpha = 1;
@@ -54,13 +58,13 @@ const SKINS = {
     name: 'Neon',
     colors: [
       null,
-      '#00eeff', // I - electric cyan
-      '#ffee00', // O - electric yellow
-      '#ee00ff', // T - electric magenta
-      '#00ff88', // S - electric green
-      '#ff2244', // Z - electric red
-      '#4488ff', // J - electric blue
-      '#ff8800', // L - electric orange
+      '#00eeff', // I
+      '#ffee00', // O
+      '#ee00ff', // T
+      '#00ff88', // S
+      '#ff2244', // Z
+      '#4488ff', // J
+      '#ff8800', // L
     ],
     boardBg: '#050508',
     drawBlock(context, x, y, colorIndex, size, alpha) {
@@ -68,19 +72,13 @@ const SKINS = {
       const color = this.colors[colorIndex];
       const a = alpha ?? 1;
       context.globalAlpha = a;
-
-      // Glow effect
       context.shadowColor = color;
       context.shadowBlur = alpha != null && alpha < 0.5 ? 4 : 16;
-
       context.fillStyle = color;
       context.fillRect(x * size + 2, y * size + 2, size - 4, size - 4);
-
-      // Inner brighter center
       context.shadowBlur = 0;
       context.fillStyle = 'rgba(255,255,255,0.25)';
       context.fillRect(x * size + 4, y * size + 4, size - 8, size - 8);
-
       context.shadowBlur = 0;
       context.globalAlpha = 1;
     }
@@ -105,14 +103,7 @@ const SKINS = {
       context.globalAlpha = alpha ?? 1;
       context.shadowBlur = 0;
       context.shadowColor = 'transparent';
-
-      const bx = x * size + 1;
-      const by = y * size + 1;
-      const bw = size - 2;
-      const bh = size - 2;
-      const r = 5; // corner radius
-
-      // Rounded rectangle via arc
+      const bx = x * size + 1, by = y * size + 1, bw = size - 2, bh = size - 2, r = 5;
       context.fillStyle = color;
       context.beginPath();
       context.moveTo(bx + r, by);
@@ -126,8 +117,6 @@ const SKINS = {
       context.arcTo(bx, by, bx + r, by, r);
       context.closePath();
       context.fill();
-
-      // Soft highlight
       context.fillStyle = 'rgba(255,255,255,0.35)';
       context.beginPath();
       context.moveTo(bx + r, by);
@@ -139,7 +128,6 @@ const SKINS = {
       context.arcTo(bx, by, bx + r, by, r);
       context.closePath();
       context.fill();
-
       context.globalAlpha = 1;
     }
   },
@@ -154,22 +142,14 @@ const SKINS = {
       context.globalAlpha = alpha ?? 1;
       context.shadowBlur = 0;
       context.shadowColor = 'transparent';
-
-      // Base fill
       context.fillStyle = color;
       context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-
-      // Pixel-art detail: bright top-left bevel
       context.fillStyle = 'rgba(255,255,255,0.4)';
-      context.fillRect(x * size + 1, y * size + 1, size - 2, 3); // top strip
-      context.fillRect(x * size + 1, y * size + 1, 3, size - 2); // left strip
-
-      // Dark bottom-right bevel
+      context.fillRect(x * size + 1, y * size + 1, size - 2, 3);
+      context.fillRect(x * size + 1, y * size + 1, 3, size - 2);
       context.fillStyle = 'rgba(0,0,0,0.35)';
-      context.fillRect(x * size + 1, y * size + size - 4, size - 2, 3); // bottom strip
-      context.fillRect(x * size + size - 4, y * size + 1, 3, size - 2); // right strip
-
-      // 2×2 checkerboard inset detail in center
+      context.fillRect(x * size + 1, y * size + size - 4, size - 2, 3);
+      context.fillRect(x * size + size - 4, y * size + 1, 3, size - 2);
       const cx = x * size + Math.floor(size / 2) - 2;
       const cy = y * size + Math.floor(size / 2) - 2;
       const dotSize = 2;
@@ -179,37 +159,50 @@ const SKINS = {
       context.fillStyle = 'rgba(255,255,255,0.18)';
       context.fillRect(cx + dotSize, cy, dotSize, dotSize);
       context.fillRect(cx, cy + dotSize, dotSize, dotSize);
-
       context.globalAlpha = 1;
     }
   }
 };
 
-// ---- Active skin state ----
-
 let activeSkin = SKINS.retro;
 
-// ---- Core game variables ----
+// ---- DOM references ----
 
-const canvas = document.getElementById('board');
-const ctx = canvas.getContext('2d');
+const canvas     = document.getElementById('board');
+const ctx        = canvas.getContext('2d');
 const nextCanvas = document.getElementById('next-canvas');
-const nextCtx = nextCanvas.getContext('2d');
-const scoreEl = document.getElementById('score');
-const linesEl = document.getElementById('lines');
-const levelEl = document.getElementById('level');
-const overlay = document.getElementById('overlay');
-const overlayTitle = document.getElementById('overlay-title');
-const overlayScore = document.getElementById('overlay-score');
-const restartBtn = document.getElementById('restart-btn');
-const pauseOverlay = document.getElementById('pause-overlay');
-const resumeBtn = document.getElementById('resume-btn');
+const nextCtx    = nextCanvas.getContext('2d');
+const scoreEl    = document.getElementById('score');
+const linesEl    = document.getElementById('lines');
+const levelEl    = document.getElementById('level');
+
+// Game-over overlay
+const overlay         = document.getElementById('overlay');
+const overlayTitle    = document.getElementById('overlay-title');
+const overlayScore    = document.getElementById('overlay-score');
+const nameEntry       = document.getElementById('name-entry');
+const playerNameInput = document.getElementById('player-name');
+const saveBtn         = document.getElementById('save-btn');
+const scoresTableCont = document.getElementById('scores-table-container');
+const resetRecordsBtn = document.getElementById('reset-records-btn');
+const restartBtn      = document.getElementById('restart-btn');
+
+// Pause menu overlay
+const pauseOverlay    = document.getElementById('pause-overlay');
+const resumeBtn       = document.getElementById('resume-btn');
 const pauseRestartBtn = document.getElementById('pause-restart-btn');
-const controlsBtn = document.getElementById('controls-btn');
-const controlsList = document.getElementById('controls-list');
+const controlsBtn     = document.getElementById('controls-btn');
+const controlsList    = document.getElementById('controls-list');
 const startLevelSelect = document.getElementById('start-level-select');
 
-// Persist startLevel in localStorage
+// Start screen overlay
+const startOverlay    = document.getElementById('start-overlay');
+const startScoresCont = document.getElementById('start-scores-container');
+const startResetBtn   = document.getElementById('start-reset-btn');
+const playBtn         = document.getElementById('play-btn');
+
+// ---- Start level (persisted) ----
+
 let startLevel = parseInt(localStorage.getItem('tetris.startLevel'), 10) || 1;
 startLevel = Math.min(Math.max(startLevel, 1), 15);
 localStorage.setItem('tetris.startLevel', String(startLevel));
@@ -220,10 +213,9 @@ startLevelSelect.addEventListener('change', () => {
   localStorage.setItem('tetris.startLevel', String(startLevel));
 });
 
-// applySkin and loadSkin are declared after canvas so canvas is never in TDZ when called.
+// applySkin and loadSkin declared after canvas to avoid TDZ.
 function applySkin(skinKey) {
   activeSkin = SKINS[skinKey] || SKINS.retro;
-  // Update board background for neon skin
   if (activeSkin.boardBg) {
     canvas.style.background = activeSkin.boardBg;
   } else {
@@ -244,6 +236,116 @@ function loadSkin() {
 }
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let combo, bestComboSession, maxLinesSingle;
+
+// ---- localStorage helpers ----
+
+function loadHighScores() {
+  try {
+    const raw = localStorage.getItem(LS_HIGHSCORES);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.slice(0, 5);
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveHighScores(scores) {
+  try {
+    localStorage.setItem(LS_HIGHSCORES, JSON.stringify(scores.slice(0, 5)));
+  } catch (_) {}
+}
+
+function loadBestCombo() {
+  const v = parseInt(localStorage.getItem(LS_BEST_COMBO), 10);
+  return isNaN(v) ? 0 : v;
+}
+
+function loadMaxLines() {
+  const v = parseInt(localStorage.getItem(LS_MAX_LINES), 10);
+  return isNaN(v) ? 0 : v;
+}
+
+function qualifiesForTop5(sc) {
+  const scores = loadHighScores();
+  if (scores.length < 5) return true;
+  return sc > scores[scores.length - 1].score;
+}
+
+function addHighScore(name, sc) {
+  const scores = loadHighScores();
+  scores.push({ name: name.trim() || 'Anónimo', score: sc });
+  scores.sort((a, b) => b.score - a.score);
+  const top5 = scores.slice(0, 5);
+  saveHighScores(top5);
+  return top5;
+}
+
+function resetAllRecords() {
+  localStorage.removeItem(LS_HIGHSCORES);
+  localStorage.removeItem(LS_BEST_COMBO);
+  localStorage.removeItem(LS_MAX_LINES);
+}
+
+// ---- UI rendering helpers ----
+
+function buildScoresHTML(highlightScore) {
+  const scores = loadHighScores();
+  const bestCombo = loadBestCombo();
+  const maxLines  = loadMaxLines();
+
+  let html = '<div class="scores-section">';
+  html += '<p class="scores-title">RÉCORDS</p>';
+
+  if (scores.length === 0) {
+    html += '<p class="scores-empty">Sin récords aún</p>';
+  } else {
+    html += '<table class="scores-table">';
+    html += '<thead><tr><th>#</th><th>Nombre</th><th>Puntuación</th></tr></thead>';
+    html += '<tbody>';
+    scores.forEach((entry, i) => {
+      const isHighlight = highlightScore !== undefined &&
+        entry.score === highlightScore &&
+        i === scores.findIndex(e => e.score === highlightScore);
+      html += `<tr class="${isHighlight ? 'highlight' : ''}">`;
+      html += `<td>${i + 1}</td>`;
+      html += `<td>${escapeHtml(entry.name)}</td>`;
+      html += `<td>${entry.score.toLocaleString()}</td>`;
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+  }
+
+  html += '</div>';
+  html += '<div class="records-row">';
+  html += `<div class="record-item"><span class="record-label">Combo</span><span class="record-value">${bestCombo}</span></div>`;
+  html += `<div class="record-item"><span class="record-label">Líneas</span><span class="record-value">${maxLines}</span></div>`;
+  html += '</div>';
+
+  return html;
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function renderStartScreen() {
+  startScoresCont.innerHTML = buildScoresHTML();
+  const scores = loadHighScores();
+  if (scores.length > 0) {
+    startResetBtn.classList.remove('hidden');
+  } else {
+    startResetBtn.classList.add('hidden');
+  }
+}
+
+// ---- Game functions ----
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -311,8 +413,14 @@ function clearLines() {
     score += (LINE_SCORES[cleared] || 0) * level;
     level = startLevel + Math.floor(lines / 10);
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    combo++;
+    if (combo > bestComboSession) bestComboSession = combo;
+    if (cleared > maxLinesSingle) maxLinesSingle = cleared;
     updateHUD();
+  } else {
+    combo = 0;
   }
+  return cleared;
 }
 
 function ghostY() {
@@ -384,19 +492,16 @@ function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawGrid();
 
-  // board
   for (let r = 0; r < ROWS; r++)
     for (let c = 0; c < COLS; c++)
       drawBlock(ctx, c, r, board[r][c], BLOCK);
 
-  // ghost
   const gy = ghostY();
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       if (current.shape[r][c])
         drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, 0.2);
 
-  // current piece
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       drawBlock(ctx, current.x + c, current.y + r, current.shape[r][c], BLOCK);
@@ -413,12 +518,42 @@ function drawNext() {
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
 }
 
+function persistSessionRecords() {
+  const storedCombo = loadBestCombo();
+  if (bestComboSession > storedCombo) {
+    try { localStorage.setItem(LS_BEST_COMBO, String(bestComboSession)); } catch (_) {}
+  }
+  const storedMax = loadMaxLines();
+  if (maxLinesSingle > storedMax) {
+    try { localStorage.setItem(LS_MAX_LINES, String(maxLinesSingle)); } catch (_) {}
+  }
+}
+
+function showGameOverTable(highlightScore) {
+  nameEntry.classList.add('hidden');
+  scoresTableCont.innerHTML = buildScoresHTML(highlightScore);
+  scoresTableCont.classList.remove('hidden');
+  resetRecordsBtn.classList.remove('hidden');
+}
+
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
+  persistSessionRecords();
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
-  overlay.classList.remove('hidden');
+  scoresTableCont.classList.add('hidden');
+  scoresTableCont.innerHTML = '';
+  resetRecordsBtn.classList.add('hidden');
+  if (qualifiesForTop5(score)) {
+    nameEntry.classList.remove('hidden');
+    playerNameInput.value = '';
+    overlay.classList.remove('hidden');
+    setTimeout(() => playerNameInput.focus(), 50);
+  } else {
+    showGameOverTable(undefined);
+    overlay.classList.remove('hidden');
+  }
 }
 
 function showPauseMenu() {
@@ -428,7 +563,6 @@ function showPauseMenu() {
 
 function hidePauseMenu() {
   pauseOverlay.classList.add('hidden');
-  // Also collapse the controls list when hiding the menu
   controlsList.classList.add('hidden');
   controlsBtn.textContent = 'Ver controles';
 }
@@ -471,21 +605,30 @@ function init() {
   dropInterval = Math.max(100, 1000 - (startLevel - 1) * 90);
   dropAccum = 0;
   lastTime = performance.now();
+  combo = 0;
+  bestComboSession = 0;
+  maxLinesSingle = 0;
   next = randomPiece();
   spawn();
   updateHUD();
+  nameEntry.classList.add('hidden');
+  scoresTableCont.classList.add('hidden');
+  resetRecordsBtn.classList.add('hidden');
   overlay.classList.add('hidden');
   hidePauseMenu();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
-// Pause menu button handlers
+// ---- Pause menu handlers ----
+
 resumeBtn.addEventListener('click', () => {
   if (paused) togglePause();
 });
 
 pauseRestartBtn.addEventListener('click', () => {
+  hidePauseMenu();
+  paused = false;
   init();
 });
 
@@ -494,15 +637,47 @@ controlsBtn.addEventListener('click', () => {
   controlsBtn.textContent = isHidden ? 'Ver controles' : 'Ocultar controles';
 });
 
+// ---- High score handlers ----
+
+saveBtn.addEventListener('click', () => {
+  const name = playerNameInput.value.trim() || 'Anónimo';
+  addHighScore(name, score);
+  showGameOverTable(score);
+});
+
+playerNameInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') saveBtn.click();
+});
+
+restartBtn.addEventListener('click', () => {
+  renderStartScreen();
+  startOverlay.classList.remove('hidden');
+  overlay.classList.add('hidden');
+});
+
+playBtn.addEventListener('click', () => {
+  startOverlay.classList.add('hidden');
+  init();
+});
+
+resetRecordsBtn.addEventListener('click', () => {
+  resetAllRecords();
+  nameEntry.classList.add('hidden');
+  scoresTableCont.innerHTML = buildScoresHTML();
+  scoresTableCont.classList.remove('hidden');
+  resetRecordsBtn.classList.add('hidden');
+});
+
+startResetBtn.addEventListener('click', () => {
+  resetAllRecords();
+  renderStartScreen();
+});
+
 document.addEventListener('keydown', e => {
   if (e.code === 'KeyP' || e.code === 'Escape') {
-    // Allow P/Escape to toggle pause only when not in game over state
-    if (!gameOver) {
-      togglePause();
-    }
+    if (!gameOver) togglePause();
     return;
   }
-  // Block all gameplay inputs when paused or game over
   if (paused || gameOver) return;
   switch (e.code) {
     case 'ArrowLeft':
@@ -527,9 +702,7 @@ document.addEventListener('keydown', e => {
   updateHUD();
 });
 
-restartBtn.addEventListener('click', init);
-
-// ---- Skin selector wiring ----
+// ---- Skin selector ----
 
 const skinSelect = document.getElementById('skin-select');
 skinSelect.addEventListener('change', () => {
@@ -540,6 +713,6 @@ skinSelect.addEventListener('change', () => {
   if (next) drawNext();
 });
 
-// Load persisted skin before first init
+// ---- Boot ----
 loadSkin();
-init();
+renderStartScreen();
