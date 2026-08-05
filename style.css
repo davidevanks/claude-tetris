@@ -32,9 +32,34 @@ body {
 #board {
   display: block;
   border: 1px solid #2a2a3a;
-  background: #1a1a25;
+  background: var(--board-bg, #1a1a25);
   border-radius: 4px;
   box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
+}
+
+/* ---- Skin-specific overrides ---- */
+body[data-skin="neon"] {
+  background: #000010;
+}
+body[data-skin="neon"] #board,
+body[data-skin="neon"] #next-canvas {
+  border-color: #1a1a3a;
+  box-shadow: 0 0 40px rgba(0, 100, 255, 0.15);
+}
+body[data-skin="pastel"] {
+  background: #ede5f5;
+}
+body[data-skin="pastel"] #board,
+body[data-skin="pastel"] #next-canvas {
+  border-color: #d8cfe8;
+  box-shadow: 0 4px 24px rgba(140, 100, 180, 0.18);
+}
+body[data-skin="pixel"] {
+  background: #080c10;
+}
+body[data-skin="pixel"] #board,
+body[data-skin="pixel"] #next-canvas {
+  border-color: #1e2530;
 }
 
 /* ---- Panel lateral ---- */
@@ -70,8 +95,40 @@ body {
 #next-canvas {
   display: block;
   border: 1px solid #2a2a3a;
-  background: #1a1a25;
+  background: var(--board-bg, #1a1a25);
   border-radius: 4px;
+}
+
+/* ---- Skin selector ---- */
+.skin-selector {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.skin-btn {
+  background: #22223a;
+  border: 1px solid #3a3a5a;
+  border-radius: 4px;
+  padding: 5px 4px;
+  font-size: 11px;
+  font-family: inherit;
+  color: #777;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  transition: background 0.12s, color 0.12s;
+}
+
+.skin-btn:hover {
+  background: #2c2c50;
+  color: #ccc;
+}
+
+.skin-btn.active {
+  background: #7aa2f7;
+  border-color: #7aa2f7;
+  color: #0f0f17;
+  font-weight: 700;
 }
 
 /* ---- Controles ---- */
@@ -125,6 +182,14 @@ kbd {
   width: 100%;
 }
 
+/* Pause box has its own sizing */
+.pause-box {
+  padding: 20px 16px;
+  min-width: unset;
+  max-width: unset;
+  width: auto;
+}
+
 #overlay-title {
   font-size: 28px;
   font-weight: 800;
@@ -155,6 +220,115 @@ kbd {
 
 #restart-btn:hover {
   background: #9bbdff;
+}
+
+/* ---- Pause menu ---- */
+.menu-title {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 4px;
+}
+
+.pause-title {
+  color: #7aa2f7;
+}
+
+.pause-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 200px;
+}
+
+.pause-nav button {
+  width: 100%;
+  background: transparent;
+  color: #c0c0d8;
+  border: 1px solid #3a3a5a;
+  border-radius: 6px;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.pause-nav button:hover {
+  background: #22223a;
+  border-color: #7aa2f7;
+  color: #7aa2f7;
+}
+
+#resume-btn {
+  background: #7aa2f7;
+  color: #0f0f17;
+  border-color: #7aa2f7;
+}
+
+#resume-btn:hover {
+  background: #9bbdff;
+  border-color: #9bbdff;
+  color: #0f0f17;
+}
+
+/* ---- Level selector ---- */
+.level-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.level-selector .label {
+  text-align: center;
+}
+
+.level-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.level-stepper button {
+  width: 36px !important;
+  padding: 6px 0 !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  line-height: 1;
+}
+
+#start-level-val {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 22px;
+  font-weight: 700;
+  color: #7aa2f7;
+  min-width: 28px;
+  text-align: center;
+}
+
+/* ---- In-menu controls panel ---- */
+.controls-panel {
+  margin-top: 4px;
+  border-top: 1px solid #2a2a3a;
+  padding-top: 12px;
+  width: 200px;
+}
+
+.controls-panel ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.controls-panel li {
+  font-size: 13px;
+  color: #888;
+  display: flex;
+  align-items: center;
+  gap: 5px;
 }
 
 /* ---- Name entry ---- */

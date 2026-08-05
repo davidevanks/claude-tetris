@@ -30,6 +30,16 @@
           <canvas id="next-canvas" width="120" height="120"></canvas>
         </div>
 
+        <div class="panel-section">
+          <span class="label">SKIN</span>
+          <div class="skin-selector" id="skin-selector">
+            <button class="skin-btn" data-skin="retro">Retro</button>
+            <button class="skin-btn" data-skin="neon">Neon</button>
+            <button class="skin-btn" data-skin="pastel">Pastel</button>
+            <button class="skin-btn" data-skin="pixel">Pixel</button>
+          </div>
+        </div>
+
         <div class="panel-section controls">
           <span class="label">CONTROLS</span>
           <ul>
@@ -43,8 +53,36 @@
       </aside>
     </div>
 
-    <div id="overlay" class="overlay">
-      <div class="overlay-box">
+    <div id="overlay" class="overlay hidden">
+      <!-- Pause Menu -->
+      <div id="pause-menu" class="overlay-box pause-box hidden">
+        <p class="menu-title pause-title">PAUSA</p>
+        <nav class="pause-nav">
+          <button id="resume-btn">Reanudar</button>
+          <button id="pause-restart-btn">Reiniciar</button>
+          <button id="controls-btn">Ver controles</button>
+          <div class="level-selector">
+            <span class="label">Nivel inicial</span>
+            <div class="level-stepper">
+              <button id="level-dec">−</button>
+              <span id="start-level-val">1</span>
+              <button id="level-inc">+</button>
+            </div>
+          </div>
+        </nav>
+        <div id="controls-panel" class="controls-panel hidden">
+          <ul>
+            <li><kbd>←</kbd> <kbd>→</kbd> Mover</li>
+            <li><kbd>↑</kbd> / <kbd>X</kbd> Rotar</li>
+            <li><kbd>↓</kbd> Bajar suave</li>
+            <li><kbd>Space</kbd> Caída rápida</li>
+            <li><kbd>P</kbd> / <kbd>Esc</kbd> Pausa</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Start / Game Over Menu -->
+      <div id="gameover-menu" class="overlay-box hidden">
         <p id="overlay-title">TETRIS</p>
         <p id="overlay-score"></p>
 
